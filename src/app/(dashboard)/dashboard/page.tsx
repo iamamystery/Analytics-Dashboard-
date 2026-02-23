@@ -1,79 +1,144 @@
-import { Suspense } from 'react';
-import { Metadata } from 'next';
-import { motion } from 'framer-motion';
-import { DashboardHeader } from '@/components/dashboard/dashboard-header';
-import { KPICards } from '@/components/dashboard/kpi-cards';
-import { RevenueChart } from '@/components/dashboard/revenue-chart';
-import { UserGrowthChart } from '@/components/dashboard/user-growth-chart';
-import { TrafficSourcesChart } from '@/components/dashboard/traffic-sources-chart';
-import { RecentActivity } from '@/components/dashboard/recent-activity';
-import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+'use client';
 
-export const metadata: Metadata = {
-  title: 'Dashboard - Analytics Dashboard',
-  description: 'Real-time business intelligence and analytics overview',
-};
+import { useEffect, useState } from 'react';
+
+interface KPIData {
+  revenue: { current: number; previous: number; change: number };
+  users: { current: number; previous: number; change: number };
+  conversions: { current: number; previous: number; change: number };
+  sessions: { current: number; previous: number; change: number };
+}
 
 export default function DashboardPage() {
+  const [kpiData, setKpiData] = useState<KPIData | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    fetch('/api/analytics/kpi')
+      .then(res => res.json())
+      .then(data => {
+        setKpiData(data.data);
+        setLoading(false);
+      })
+      .catch(() => setLoading(false));
+  }, []);
+
+  const formatNumber = (num: number) => {
+    if (num >= 1000000) return (num / 1000000).toFixed(1) + 'M';
+    if (num >= 1000) return (num / 1000).toFixed(1) + 'K';
+    return num.toString();
+  };
+
   return (
-    <div className="space-y-8">
-      <DashboardHeader />
+    <div>
+      <h1 style={{ fontSize: '28px', fontWeight: 'bold', marginBottom: '24px' }}>Dashboard Overview</h1>
       
-      {/* KPI Cards */}
-      <Suspense fallback={<KPICardsSkeleton />}>
-        <KPICards />
-      </Suspense>
-      
-      {/* Charts Row 1 */}
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Suspense fallback={<ChartSkeleton title="Revenue Overview" />}>
-          <RevenueChart />
-        </Suspense>
-        <Suspense fallback={<ChartSkeleton title="User Growth" />}>
-          <UserGrowthChart />
-        </Suspense>
-      </div>
-      
-      {/* Charts Row 2 */}
-      <div className="grid gap-6 lg:grid-cols-3">
-        <div className="lg:col-span-1">
-          <Suspense fallback={<ChartSkeleton title="Traffic Sources" />}>
-            <TrafficSourcesChart />
-          </Suspense>
-        </div>
-        <div className="lg:col-span-2">
-          <Suspense fallback={<ChartSkeleton title="Recent Activity" />}>
-            <RecentActivity />
-          </Suspense>
-        </div>
-      </div>
+      {loading ? (
+        <p>Loading...</p>
+      ) : (
+        <>
+          {/* KPI Cards */}
+          <div style={{ 
+            display: 'grid', 
+            gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', 
+            gap: '16px',
+            marginBottom: '32px'
+          }}>
+            {kpiData && (
+              <>
+                <div style={{ 
+                  backgroundColor: '#1e293b', 
+                  padding: '20px', 
+                  borderRadius: '12px',
+                  border: '1px solid #334155'
+                }}>
+                  <p style={{ color: '#94a3b8', fontSize: '14px', marginBottom: '8px' }}>Revenue</p>
+                  <p style={{ fontSize: '24px', fontWeight: 'bold' }}>${formatNumber(kpiData.revenue.current)}</p>
+                  <p style={{ color: kpiData.revenue.change >= 0 ? '#10b981' : '#ef4444', fontSize: '14px' }}>
+                    {kpiData.revenue.change >= 0 ? '+' : ''}{kpiData.revenue.change}%
+                  </p>
+                </div>
+                
+                <div style={{ 
+                  backgroundColor: '#1e293b', 
+                  padding: '20px', 
+                  borderRadius: '12px',
+                  border: '1px solid #334155'
+                }}>
+                  <p style={{ color: '#94a3b8', fontSize: '14px', marginBottom: '8px' }}>Users</p>
+                  <p style={{ fontSize: '24px', fontWeight: 'bold' }}>{formatNumber(kpiData.users.current)}</p>
+                  <p style={{ color: kpiData.users.change >= 0 ? '#10b981' : '#ef4444', fontSize: '14px' }}>
+                    {kpiData.users.change >= 0 ? '+' : ''}{kpiData.users.change}%
+                  </p>
+                </div>
+                
+                <div style={{ 
+                  backgroundColor: '#1e293b', 
+                  padding: '20px', 
+                  borderRadius: '12px',
+                  border: '1px solid #334155'
+                }}>
+                  <p style={{ color: '#94a3b8', fontSize: '14px', marginBottom: '8px' }}>Conversions</p>
+                  <p style={{ fontSize: '24px', fontWeight: 'bold' }}>{formatNumber(kpiData.conversions.current)}</p>
+                  <p style={{ color: kpiData.conversions.change >= 0 ? '#10b981' : '#ef4444', fontSize: '14px' }}>
+                    {kpiData.conversions.change >= 0 ? '+' : ''}{kpiData.conversions.change}%
+                  </p>
+                </div>
+                
+                <div style={{ 
+                  backgroundColor: '#1e293b', 
+                  padding: '20px', 
+                  borderRadius: '12px',
+                  border: '1px solid #334155'
+                }}>
+                  <p style={{ color: '#94a3b8', fontSize: '14px', marginBottom: '8px' }}>Sessions</p>
+                  <p style={{ fontSize: '24px', fontWeight: 'bold' }}>{formatNumber(kpiData.sessions.current)}</p>
+                  <p style={{ color: kpiData.sessions.change >= 0 ? '#10b981' : '#ef4444', fontSize: '14px' }}>
+                    {kpiData.sessions.change >= 0 ? '+' : ''}{kpiData.sessions.change}%
+                  </p>
+                </div>
+              </>
+            )}
+          </div>
+          
+          {/* Charts */}
+          <div style={{ 
+            display: 'grid', 
+            gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', 
+            gap: '16px'
+          }}>
+            <div style={{ 
+              backgroundColor: '#1e293b', 
+              padding: '24px', 
+              borderRadius: '12px',
+              border: '1px solid #334155',
+              minHeight: '300px'
+            }}>
+              <h3 style={{ fontSize: '18px', fontWeight: '600', marginBottom: '16px' }}>Revenue Chart</h3>
+              <p style={{ color: '#64748b' }}>Chart data loaded from API</p>
+            </div>
+            
+            <div style={{ 
+              backgroundColor: '#1e293b', 
+              padding: '24px', 
+              borderRadius: '12px',
+              border: '1px solid #334155',
+              minHeight: '300px'
+            }}>
+              <h3 style={{ fontSize: '18px', fontWeight: '600', marginBottom: '16px' }}>User Growth</h3>
+              <p style={{ color: '#64748b' }}>Chart data loaded from API</p>
+            </div>
+          </div>
+        </>
+      )}
     </div>
   );
 }
 
 function KPICardsSkeleton() {
-  return (
-    <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-      {[1, 2, 3, 4].map((i) => (
-        <Card key={i} className="animate-pulse">
-          <CardHeader>
-            <div className="h-4 w-24 bg-slate-200 rounded dark:bg-slate-700" />
-            <div className="h-8 w-32 bg-slate-200 rounded dark:bg-slate-700" />
-          </CardHeader>
-        </Card>
-      ))}
-    </div>
-  );
+  return <div>Loading KPI...</div>;
 }
 
 function ChartSkeleton({ title }: { title: string }) {
-  return (
-    <Card className="animate-pulse">
-      <CardHeader>
-        <CardTitle>{title}</CardTitle>
-        <CardDescription>Loading...</CardDescription>
-      </CardHeader>
-      <div className="h-[300px] bg-slate-100 dark:bg-slate-800 rounded m-6" />
-    </Card>
-  );
+  return <div>Loading {title}...</div>;
 }

@@ -8,11 +8,9 @@ import { BarChart3, Eye, EyeOff, Loader2, Lock, Mail, User } from 'lucide-react'
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { useToast } from '@/components/ui/toast';
 
 export default function SignupPage() {
   const router = useRouter();
-  const { addToast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [formData, setFormData] = useState({
@@ -77,25 +75,13 @@ export default function SignupPage() {
       const data = await response.json();
       
       if (response.ok) {
-        addToast({
-          title: 'Account created!',
-          description: 'Your account has been created successfully. Please sign in.',
-          variant: 'success',
-        });
+        alert('Account created! Please sign in.');
         router.push('/login');
       } else {
-        addToast({
-          title: 'Signup failed',
-          description: data.error || 'Something went wrong',
-          variant: 'destructive',
-        });
+        alert(data.error || 'Signup failed');
       }
     } catch {
-      addToast({
-        title: 'Error',
-        description: 'Something went wrong. Please try again.',
-        variant: 'destructive',
-      });
+      alert('Something went wrong. Please try again.');
     } finally {
       setIsLoading(false);
     }
@@ -115,7 +101,7 @@ export default function SignupPage() {
               initial={{ scale: 0 }}
               animate={{ scale: 1 }}
               transition={{ delay: 0.2, type: 'spring', stiffness: 200 }}
-              className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-500 to-blue-600 shadow-lg shadow-blue-500/30"
+              className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-linear-to-br from-blue-500 to-blue-600 shadow-lg shadow-blue-500/30"
             >
               <BarChart3 className="h-8 w-8 text-white" />
             </motion.div>

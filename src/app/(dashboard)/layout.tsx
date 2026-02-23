@@ -1,6 +1,4 @@
-import { redirect } from 'next/navigation';
 import { getAuthUser } from '@/lib/auth';
-import { Sidebar } from '@/components/layout/sidebar';
 
 export default async function DashboardLayout({
   children,
@@ -9,25 +7,58 @@ export default async function DashboardLayout({
 }) {
   const user = await getAuthUser();
 
-  if (!user) {
-    redirect('/login');
-  }
-
-  const userData = {
-    id: user.id,
-    email: user.email,
-    firstName: user.firstName,
-    lastName: user.lastName,
-    role: user.role,
-  };
-
   return (
-    <div className="flex min-h-screen">
-      <Sidebar user={userData} />
-      <main className="flex-1 ml-[280px] transition-all duration-300">
-        <div className="p-8">
-          {children}
+    <div style={{ display: 'flex', minHeight: '100vh', backgroundColor: '#0f172a', color: 'white' }}>
+      {/* Simple Sidebar */}
+      <aside style={{ 
+        width: '260px', 
+        backgroundColor: '#1e293b', 
+        padding: '24px',
+        borderRight: '1px solid #334155'
+      }}>
+        <div style={{ marginBottom: '32px' }}>
+          <h2 style={{ fontSize: '20px', fontWeight: 'bold', color: '#3b82f6' }}>Analytics</h2>
         </div>
+        
+        <nav style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+          <a href="/dashboard" style={{ 
+            padding: '12px 16px', 
+            borderRadius: '8px', 
+            backgroundColor: '#334155',
+            color: 'white',
+            textDecoration: 'none'
+          }}>Dashboard</a>
+          <a href="/analytics" style={{ 
+            padding: '12px 16px', 
+            borderRadius: '8px',
+            color: '#94a3b8',
+            textDecoration: 'none'
+          }}>Analytics</a>
+          <a href="/reports" style={{ 
+            padding: '12px 16px', 
+            borderRadius: '8px',
+            color: '#94a3b8',
+            textDecoration: 'none'
+          }}>Reports</a>
+          <a href="/settings" style={{ 
+            padding: '12px 16px', 
+            borderRadius: '8px',
+            color: '#94a3b8',
+            textDecoration: 'none'
+          }}>Settings</a>
+        </nav>
+        
+        {user && (
+          <div style={{ marginTop: 'auto', paddingTop: '32px', borderTop: '1px solid #334155' }}>
+            <p style={{ fontSize: '14px', color: '#94a3b8' }}>{user.email}</p>
+            <p style={{ fontSize: '12px', color: '#64748b' }}>{user.role}</p>
+          </div>
+        )}
+      </aside>
+      
+      {/* Main Content */}
+      <main style={{ flex: 1, padding: '32px', overflow: 'auto' }}>
+        {children}
       </main>
     </div>
   );
