@@ -137,6 +137,24 @@ export default function HomePage() {
           >
             {isLoading ? 'Signing in...' : 'Sign in'}
           </button>
+          
+          <div style={{ marginTop: '16px', textAlign: 'center' }}>
+            <span style={{ color: '#94a3b8', fontSize: '14px' }}>Don&apos;t have an account? </span>
+            <button
+              type="button"
+              onClick={() => router.push('/signup')}
+              style={{
+                background: 'none',
+                border: 'none',
+                color: '#60a5fa',
+                fontSize: '14px',
+                cursor: 'pointer',
+                textDecoration: 'underline'
+              }}
+            >
+              Sign up
+            </button>
+          </div>
         </form>
         
         <div style={{ marginTop: '24px', paddingTop: '16px', borderTop: '1px solid #334155' }}>
