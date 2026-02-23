@@ -1,0 +1,279 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  ADMIN
+  MANAGER
+  VIEWER
+}
+
+enum ReportStatus {
+  PENDING
+  GENERATING
+  COMPLETED
+  FAILED
+}
+
+enum ReportFormat {
+  PDF
+  CSV
+}
+
+enum DataSourceType {
+  CSV
+  API
+  MANUAL
+}
+
+enum WidgetType {
+  KPI_CARD
+  LINE_CHART
+  BAR_CHART
+  PIE_CHART
+  HEATMAP
+  TABLE
+  METRIC_TREND
+}
+
+model User {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  password  String
+  firstName String
+  lastName  String
+  role      UserRole @default(VIEWER)
+  avatar    String?
+  
+  isActive      Boolean   @default(true)
+  emailVerified DateTime?
+  lastLoginAt   DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  
+  reports         Report[]
+  dataSources     DataSource[]
+  dashboardWidgets DashboardWidget[]
+  refreshTokens   RefreshToken[]
+  sessions        Session[]
+  settings        UserSettings?
+  
+  @@map("users")
+}
+
+model RefreshToken {
+  id        String   @id @default(uuid())
+  token     String   @unique
+  userId    String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  @@map("refresh_tokens")
+}
+
+model Session {
+  id        String   @id @default(uuid())
+  userId    String
+  token     String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  @@map("sessions")
+}
+
+model UserSettings {
+  id          String @id @default(uuid())
+  userId      String @unique
+  
+  theme       String @default("system")
+  language    String @default("en")
+  timezone    String @default("UTC")
+  dateFormat  String @default("MM/DD/YYYY")
+  
+  emailNotifications Boolean @default(true)
+  reportNotifications Boolean @default(true)
+  alertNotifications  Boolean @default(true)
+  
+  defaultDashboardLayout String?
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  @@map("user_settings")
+}
+
+model AnalyticsData {
+  id          String   @id @default(uuid())
+  
+  metricType  String
+  value       Decimal  @db.Decimal(18, 4)
+  
+  category    String?
+  source      String?
+  
+  timestamp   DateTime
+  date        DateTime @db.Date
+  hour        Int?
+  
+  metadata    Json?
+  
+  dataSourceId String?
+  dataSource   DataSource? @relation(fields: [dataSourceId], references: [id])
+  
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  @@index([metricType, date])
+  @@index([timestamp])
+  @@index([category])
+  @@index([dataSourceId])
+  @@map("analytics_data")
+}
+
+model DataSource {
+  id          String         @id @default(uuid())
+  name        String
+  type        DataSourceType
+  description String?
+  
+  apiEndpoint String?
+  apiKey      String?        @db.Text
+  apiHeaders  Json?
+  
+  filePath    String?
+  fileSize    Int?
+  
+  config      Json?
+  
+  isActive    Boolean        @default(true)
+  lastSyncAt  DateTime?
+  nextSyncAt  DateTime?
+  
+  userId      String
+  user        User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  analyticsData AnalyticsData[]
+  
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+  
+  @@map("data_sources")
+}
+
+model Report {
+  id          String       @id @default(uuid())
+  name        String
+  description String?
+  
+  dateRangeStart DateTime
+  dateRangeEnd   DateTime
+  metrics        String[]
+  dimensions     String[]
+  filters        Json?
+  
+  isScheduled     Boolean   @default(false)
+  scheduleCron    String?
+  scheduleTimezone String?  @default("UTC")
+  nextRunAt       DateTime?
+  
+  status      ReportStatus @default(PENDING)
+  format      ReportFormat @default(PDF)
+  fileUrl     String?
+  fileSize    Int?
+  
+  errorMessage String?
+  
+  userId      String
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  generatedAt DateTime?
+  
+  @@map("reports")
+}
+
+model DashboardWidget {
+  id          String     @id @default(uuid())
+  
+  name        String
+  type        WidgetType
+  
+  metricType  String
+  dateRange   String     @default("7d")
+  
+  config      Json?
+  
+  positionX   Int        @default(0)
+  positionY   Int        @default(0)
+  width       Int        @default(4)
+  height      Int        @default(3)
+  
+  userId      String
+  user        User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  isVisible   Boolean    @default(true)
+  sortOrder   Int        @default(0)
+  
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+  
+  @@map("dashboard_widgets")
+}
+
+model Prediction {
+  id          String   @id @default(uuid())
+  
+  metricType  String
+  predictionType String
+  
+  forecastData Json
+  confidence   Decimal  @db.Decimal(5, 4)
+  
+  forecastStart DateTime
+  forecastEnd   DateTime
+  
+  modelVersion  String   @default("v1.0")
+  modelParams   Json?
+  
+  actualData    Json?
+  accuracy      Decimal? @db.Decimal(5, 4)
+  
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  
+  @@map("predictions")
+}
+
+model SystemLog {
+  id          String   @id @default(uuid())
+  
+  level       String
+  message     String
+  
+  userId      String?
+  action      String?
+  resource    String?
+  
+  metadata    Json?
+  ipAddress   String?
+  userAgent   String?
+  
+  createdAt   DateTime @default(now())
+  
+  @@index([createdAt])
+  @@index([userId])
+  @@index([action])
+  @@map("system_logs")
+}
